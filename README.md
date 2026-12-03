@@ -1,4 +1,5 @@
 [![Donate](https://img.shields.io/badge/-%E2%99%A5%20Donate-%23ff69b4)](https://hmlendea.go.ro/funding)
+[![Latest Release](https://img.shields.io/github/v/release/hmlendea/mcp-oauth-server)](https://github.com/hmlendea/mcp-oauth-server/releases/latest)
 [![Build Status](https://github.com/hmlendea/mcp-oauth-server/actions/workflows/dotnet.yml/badge.svg)](https://github.com/hmlendea/mcp-oauth-server/actions/workflows/dotnet.yml)
 [![Security Scan](https://github.com/hmlendea/mcp-oauth-server/actions/workflows/security.yml/badge.svg)](https://github.com/hmlendea/mcp-oauth-server/actions/workflows/security.yml)
 [![License](https://img.shields.io/github/license/hmlendea/mcp-oauth-server)](https://github.com/hmlendea/mcp-oauth-server/blob/master/LICENSE)
@@ -15,6 +16,7 @@ MCP OAuth Server is a self-hosted ASP.NET Core OAuth 2.1 authorisation server th
 - [Known Limitations](#known-limitations)
 - [Installation](#installation)
   - [Manual Installation](#manual-installation)
+  - [Uninstallation](#uninstallation)
 - [Configuration](#configuration)
   - [Configuration Files](#configuration-files)
   - [Settings](#settings)
@@ -22,7 +24,6 @@ MCP OAuth Server is a self-hosted ASP.NET Core OAuth 2.1 authorisation server th
   - [Secret Management](#secret-management)
 - [Compatibility](#compatibility)
 - [Authentication and Authorisation](#authentication-and-authorisation)
-  - [OAuth Flows](#oauth-flows)
 - [Privacy and Data](#privacy-and-data)
   - [Data Locations](#data-locations)
 - [Development](#development)
@@ -31,8 +32,10 @@ MCP OAuth Server is a self-hosted ASP.NET Core OAuth 2.1 authorisation server th
   - [Build](#build)
   - [Run](#run)
   - [Test](#test)
+  - [Integration Tests](#integration-tests)
   - [Continuous Integration](#continuous-integration)
   - [Release](#release)
+  - [Dependencies](#dependencies)
 - [GitHub Actions](#github-actions)
 - [Project Structure](#project-structure)
   - [Projects and Packages](#projects-and-packages)
@@ -94,12 +97,18 @@ Then direct the browser to `/authorize` with the returned `client_id`, a PKCE ch
 
 ## 📦 Installation
 
+[![Obtain it from GitHub](https://raw.githubusercontent.com/hmlendea/readme-assets/master/badges/stores/github.png)](https://github.com/hmlendea/mcp-oauth-server/releases)
+
 ### Manual Installation
 
 1. Download the archive corresponding to your operating system and processor from the latest release.
 2. Extract the archive into its permanent directory.
 3. Configure the issuer, allowed resources, and signing-key path through your secret provider.
 4. Start the included `McpOAuthServer` executable behind an HTTPS reverse proxy.
+
+### Uninstallation
+
+Stop the process, delete the extracted directory, and remove the `Data` directory and log file when the signing key, client and account records, and logs are no longer required.
 
 ## ⚙️ Configuration
 
@@ -119,7 +128,7 @@ The subsequent settings are recognised:
 |---------|-----|------|---------|----------|-------------|
 | `oAuthServerSettings` | `issuer` | `string` | No usable default | Yes | Public HTTPS identifier of this authorisation server |
 | `oAuthServerSettings` | `signingKeyPath` | `string` | `Data/signing-key.pem` | Yes | PKCS#8 PEM RSA signing key; generated when absent |
-| `oAuthServerSettings` | `supportedScopes` | `string[]` | `memories`, `openid`, `email`, `profile` | Yes | Scopes offered to clients |
+| `oAuthServerSettings` | `supportedScopes` | `string[]` | `memories`, `openid`, `email` | Yes | Scopes offered to clients |
 | `oAuthServerSettings` | `allowedResources` | `string[]` | Empty | Yes | MCP resource identifiers accepted as token audiences |
 | `oAuthServerSettings` | `allowedRedirectUriPrefixes` | `string[]` | ChatGPT and loopback prefixes | Yes | Permitted client redirect URIs |
 | `oAuthServerSettings` | `authorisationCodeLifetimeSeconds` | `int` | `60` | Yes | Authorisation-code lifetime |
@@ -160,8 +169,6 @@ The committed configuration contains placeholder values only. Provide the genuin
 The server authenticates clients through dynamic registration, predefined client entries, or no authentication for public clients. Confidential clients present a secret, verified against a PBKDF2-SHA256 hash. Accounts authenticate with a username and password at consent time; the password is likewise verified against a stored hash.
 
 Every token exchange validates the client, the redirect URI, the authorisation-code lifetime, and the PKCE verifier. Access and ID tokens are signed with RS256 and validated by resource servers through the published JSON Web Key Set.
-
-### OAuth Flows
 
 | Role or Scope | Access | Intended Audience |
 |---------------|--------|-------------------|
@@ -233,6 +240,8 @@ Compile the solution first, then execute:
 dotnet test --no-build --verbosity normal
 ```
 
+### Integration Tests
+
 The integration suite hosts the application with an isolated temporary data directory:
 
 ```bash
@@ -255,6 +264,16 @@ To publish a release, create and publish a GitHub release with a tag such as `v1
 4. Uploads the generated assets matching `McpOAuthServer/bin/Release/mcp-oauth-server_*` to the release.
 
 **Note:** The workflow pipes a remotely downloaded script into `bash`. Piping into `bash` is an intensely controversial topic, so review the external script before relying on the workflow.
+
+### Dependencies
+
+| Package | Version | Scope | Purpose |
+|---------|---------|-------|---------|
+| `Microsoft.IdentityModel.JsonWebTokens` | `8.23.0` | Runtime | Parses and validates JSON Web Tokens |
+| `Microsoft.IdentityModel.Tokens` | `8.23.0` | Runtime | Issues and validates signing keys and token descriptors |
+| `NuciDAL` | `3.2.1` | Runtime | Provides the JSON-backed data access layer |
+| `NuciLog` | `1.2.1` | Runtime | Writes structured application logs |
+| `NuciLog.Core` | `3.1.0` | Runtime | Supplies the logging core abstractions |
 
 ## ⚙️ GitHub Actions
 
