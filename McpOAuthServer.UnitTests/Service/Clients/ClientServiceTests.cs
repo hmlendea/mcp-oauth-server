@@ -60,6 +60,23 @@ namespace McpOAuthServer.UnitTests.Service.Clients
         }
 
         [Test]
+        public void GivenNoRequestedScopes_WhenRegistering_ThenAllSupportedScopesAreAllowed()
+        {
+            ClientRegistrationRequest request = BuildRegistrationRequest();
+            request.Scopes = [];
+            request.TokenEndpointAuthenticationMethod = "none";
+
+            ClientRegistrationResult result = service.Register(request);
+            RegisteredClient client = result.Client;
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.IsSuccessful, Is.True);
+                Assert.That(client.Scope, Is.EqualTo("email memories openid"));
+            }
+        }
+
+        [Test]
         public void GivenAConfidentialClientRequest_WhenRegistering_ThenASecretIsHashed()
         {
             ClientRegistrationRequest request = BuildRegistrationRequest();
