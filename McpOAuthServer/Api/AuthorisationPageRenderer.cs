@@ -57,11 +57,11 @@ namespace McpOAuthServer.Api
             builder.AppendLine(HiddenField("client_id", page.ClientId));
             builder.AppendLine(HiddenField("redirect_uri", page.RedirectUri));
             builder.AppendLine(HiddenField("scope", page.Scope));
-            builder.AppendLine(HiddenField("state", page.State));
+            AppendOptionalHiddenField(builder, "state", page.State);
             builder.AppendLine(HiddenField("code_challenge", page.CodeChallenge));
             builder.AppendLine(HiddenField("code_challenge_method", page.CodeChallengeMethod));
-            builder.AppendLine(HiddenField("resource", page.Resource));
-            builder.AppendLine(HiddenField("nonce", page.Nonce));
+            AppendOptionalHiddenField(builder, "resource", page.Resource);
+            AppendOptionalHiddenField(builder, "nonce", page.Nonce);
             builder.AppendLine("<fieldset>");
             builder.AppendLine("<legend>Sign in</legend>");
             builder.AppendLine("<label for=\"username\">Username</label>");
@@ -108,6 +108,19 @@ namespace McpOAuthServer.Api
             }
 
             return $"{redirect.RedirectUri}{separator}{query}";
+        }
+
+        private static void AppendOptionalHiddenField(
+            StringBuilder builder,
+            string name,
+            string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return;
+            }
+
+            builder.AppendLine(HiddenField(name, value));
         }
 
         private static string HiddenField(string name, string value)
