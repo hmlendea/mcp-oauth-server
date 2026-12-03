@@ -148,6 +148,30 @@ namespace McpOAuthServer.IntegrationTests
             return document.RootElement.GetProperty("access_token").GetString();
         }
 
+        public static IEnumerable<KeyValuePair<string, string>> ExtractHiddenFields(string body)
+        {
+            Dictionary<string, string> fields = [];
+            const string inputPrefix = "<input type=\"hidden\" name=\"";
+
+            foreach (string line in body.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!line.Contains(inputPrefix, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                int nameStart = line.IndexOf(inputPrefix, StringComparison.Ordinal) + inputPrefix.Length;
+                int nameEnd = line.IndexOf("\" value=\"", nameStart, StringComparison.Ordinal);
+                int valueStart = nameEnd + "\" value=\"".Length;
+                int valueEnd = line.IndexOf("\">", valueStart, StringComparison.Ordinal);
+
+                fields[System.Net.WebUtility.HtmlDecode(line[nameStart..nameEnd])] =
+                    System.Net.WebUtility.HtmlDecode(line[valueStart..valueEnd]);
+            }
+
+            return fields;
+        }
+
         public static string ExtractQueryParameter(HttpResponseMessage response, string name)
         {
             Uri? location = response.Headers.Location;

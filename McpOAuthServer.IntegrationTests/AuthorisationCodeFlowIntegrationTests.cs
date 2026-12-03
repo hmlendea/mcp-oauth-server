@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Http;
@@ -55,6 +56,48 @@ namespace McpOAuthServer.IntegrationTests
             if (Directory.Exists(temporaryDirectory))
             {
                 Directory.Delete(temporaryDirectory, true);
+            }
+        }
+
+        [Test]
+        public async Task GivenAnAuthorisationRequestWithoutNonce_WhenSubmittingTheRenderedForm_ThenAnAuthorisationCodeIsIssued()
+        {
+            string clientId = await OAuthTestClient.RegisterClientAsync(Client, RedirectUri, "memories openid email");
+            string codeVerifier = OAuthTestClient.CreateCodeVerifier();
+            string codeChallenge = OAuthTestClient.CreateCodeChallenge(codeVerifier);
+
+            string authorisationUrl = "/authorize" +
+                "?response_type=code" +
+                $"&client_id={clientId}" +
+                $"&redirect_uri={Uri.EscapeDataString(RedirectUri)}" +
+                "&scope=memories%20openid%20email" +
+                $"&code_challenge={codeChallenge}" +
+                "&code_challenge_method=S256" +
+                $"&resource={Uri.EscapeDataString(IntegrationTestApplicationFactory.ApiResource)}";
+
+            using HttpResponseMessage formResponse = await Client.GetAsync(authorisationUrl);
+            string formBody = await formResponse.Content.ReadAsStringAsync();
+
+            IEnumerable<KeyValuePair<string, string>> hiddenFields = OAuthTestClient.ExtractHiddenFields(formBody);
+            Dictionary<string, string> payload = new();
+
+            foreach (KeyValuePair<string, string> field in hiddenFields)
+            {
+                payload[field.Key] = field.Value;
+            }
+
+            payload["username"] = IntegrationTestApplicationFactory.ApiUsername;
+            payload["password"] = IntegrationTestApplicationFactory.ApiPassword;
+            payload["decision"] = "approve";
+
+            using HttpResponseMessage decisionResponse = await Client.PostAsync(
+                "/authorize",
+                new FormUrlEncodedContent(payload));
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(formResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                Assert.That(decisionResponse.StatusCode, Is.EqualTo(HttpStatusCode.Found));
             }
         }
 
