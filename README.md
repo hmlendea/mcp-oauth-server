@@ -9,7 +9,6 @@ MCP OAuth Server is a self-hosted ASP.NET Core OAuth 2.1 authorisation server th
 
 ## 📑 Table of Contents
 
-- [Table of Contents](#table-of-contents)
 - [Capabilities](#capabilities)
 - [Use Cases](#use-cases)
 - [Usage](#usage)
@@ -246,21 +245,23 @@ The `.github/workflows/dotnet.yml` workflow restores dependencies, compiles the 
 
 ### Release
 
-The repository includes `release.sh`, which delegates to the upstream deployment script used by the project maintainer.
+Releases are built and published by the [GitHub Release](.github/workflows/github-release.yml) workflow, which runs when a GitHub release is published and attaches the packaged artefacts to it.
 
-```bash
-bash ./release.sh 1.0.0
-```
+To publish a release, create and publish a GitHub release with a tag such as `v1.0.0`. The workflow then:
 
-This script downloads and executes an external release helper from `https://raw.githubusercontent.com/hmlendea/deployment-scripts/master/release/dotnet/10.0.sh`.
+1. Determines the .NET version from `McpOAuthServer/McpOAuthServer.csproj`.
+2. Strips the leading `v` from the tag to obtain the version.
+3. Downloads and executes an external release helper from `https://raw.githubusercontent.com/hmlendea/dotnet-release-scripts/refs/heads/master/dotnet/<dotnet-version>.sh`.
+4. Uploads the generated assets matching `McpOAuthServer/bin/Release/mcp-oauth-server_*` to the release.
 
-**Note:** Piping into `bash` is an intensely controversial topic. Please review any external scripts before running them in your environment!
+**Note:** The workflow pipes a remotely downloaded script into `bash`. Piping into `bash` is an intensely controversial topic, so review the external script before relying on the workflow.
 
 ## ⚙️ GitHub Actions
 
 | Workflow | Purpose | What it does |
 |----------|---------|--------------|
 | [.NET](https://github.com/hmlendea/mcp-oauth-server/blob/master/.github/workflows/dotnet.yml) | Build and test | Restores dependencies, builds the solution, and runs the full test suite on Ubuntu |
+| [GitHub Release](https://github.com/hmlendea/mcp-oauth-server/blob/master/.github/workflows/github-release.yml) | Build and publish releases | Builds self-contained artefacts with the shared release script and attaches them to the published GitHub release |
 | [Security](https://github.com/hmlendea/mcp-oauth-server/blob/master/.github/workflows/security.yml) | Security scanning | Checks NuGet packages for known vulnerabilities and runs CodeQL analysis for C# |
 
 ## 🗂️ Project Structure
@@ -292,7 +293,7 @@ The solution separates the authorisation server from its unit, integration, and 
 
 MCP OAuth Server is a layered ASP.NET Core service that acts as an OAuth 2.1 authorisation server for MCP resources, keeping HTTP contracts in controllers, policy in application services, and persistence behind repository interfaces.
 
-See the [Architecture Documentation](ARCHITECTURE.md) for the system context, principal components, runtime flows, ownership boundaries, dependencies, constraints, and extension points.
+See the [Architecture Documentation](ARCHITECTURE.md) for the system context, principal components, runtime processes, ownership boundaries, dependencies, constraints, and extension points.
 
 ## 🚢 Deployment
 
@@ -315,7 +316,7 @@ To create a consistent backup, suspend the service and copy `clients.json`, `use
 | [Development Guide](docs/development.md) | Build, run, and verification workflow |
 | [Testing Guide](docs/testing.md) | Test suites and coverage |
 
-## � Troubleshooting
+## 🩺 Troubleshooting
 
 | Symptom | Probable Cause | Resolution |
 |---------|----------------|------------|
