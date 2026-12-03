@@ -66,8 +66,15 @@ namespace McpOAuthServer.Service.Clients
                 }
             }
 
+            IEnumerable<string> requestedScopes = request.Scopes;
+
+            if (!request.Scopes.Any())
+            {
+                requestedScopes = settings.SupportedScopes;
+            }
+
             List<string> allowedScopes = [.. OAuthServerSettingsValidator.NormaliseScopes(
-                request.Scopes,
+                requestedScopes,
                 settings.SupportedScopes)];
             bool isPublic = string.IsNullOrWhiteSpace(request.TokenEndpointAuthenticationMethod) ||
                 string.Equals(request.TokenEndpointAuthenticationMethod, "none", StringComparison.Ordinal);
