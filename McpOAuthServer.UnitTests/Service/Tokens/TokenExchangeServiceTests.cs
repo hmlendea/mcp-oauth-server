@@ -162,6 +162,116 @@ namespace McpOAuthServer.UnitTests.Service.Tokens
             }
         }
 
+        [Test]
+        public void GivenAnUnknownRefreshToken_WhenRefreshing_ThenInvalidGrantIsReturned()
+        {
+            refreshTokenService.Setup(tokens => tokens.Consume(It.IsAny<string>()))
+                .Throws(new KeyNotFoundException());
+
+            TokenExchangeResult result = service.Exchange(BuildRequest("refresh_token"));
+
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+        }
+
+        [Test]
+        public void GivenAnExpiredRefreshToken_WhenRefreshing_ThenInvalidGrantIsReturned()
+        {
+            RefreshToken expired = BuildRefreshToken("memories");
+            expired.ExpiryDateTime = System.DateTimeOffset.UtcNow.AddMinutes(-1);
+            refreshTokenService.Setup(tokens => tokens.Consume(It.IsAny<string>())).Returns(expired);
+
+            TokenExchangeResult result = service.Exchange(BuildRequest("refresh_token"));
+
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+        }
+
+        [Test]
+        public void GivenARefreshTokenForAnotherClient_WhenRefreshing_ThenInvalidGrantIsReturned()
+        {
+            RefreshToken foreign = BuildRefreshToken("memories");
+            foreign.ClientId = "client-999";
+            refreshTokenService.Setup(tokens => tokens.Consume(It.IsAny<string>())).Returns(foreign);
+
+            TokenExchangeResult result = service.Exchange(BuildRequest("refresh_token"));
+
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+        }
+
+        [Test]
+        public void GivenAnUnavailableAccount_WhenRefreshing_ThenInvalidGrantIsReturned()
+        {
+            refreshTokenService.Setup(tokens => tokens.Consume(It.IsAny<string>())).Returns(BuildRefreshToken("memories"));
+            userService.Setup(users => users.Get(It.IsAny<string>()))
+                .Throws(new NuciDAL.Repositories.EntityNotFoundException("user-613", "OAuthUser"));
+
+            TokenExchangeResult result = service.Exchange(BuildRequest("refresh_token"));
+
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+        }
+
+        [Test]
+        public void GivenAPermittedScopeSubset_WhenRefreshing_ThenTokensAreIssued()
+        {
+            refreshTokenService.Setup(tokens => tokens.Consume(It.IsAny<string>())).Returns(BuildRefreshToken("memories openid"));
+            TokenExchangeRequest request = BuildRequest("refresh_token");
+            request.Scope = "memories";
+
+            TokenExchangeResult result = service.Exchange(request);
+
+            Assert.That(result.IsSuccessful, Is.True);
+        }
+
+        [Test]
+        public void GivenAnAuthorisationCodeForAnotherClient_WhenExchanging_ThenInvalidGrantIsReturned()
+        {
+            AuthorisationCode foreign = BuildAuthorisationCode();
+            foreign.ClientId = "client-999";
+            codeService.Setup(codes => codes.Consume(It.IsAny<string>())).Returns(foreign);
+            TokenExchangeRequest request = BuildRequest("authorization_code");
+            request.CodeVerifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+
+            TokenExchangeResult result = service.Exchange(request);
+
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+        }
+
+        [Test]
+        public void GivenAMismatchedRedirectUri_WhenExchangingTheCode_ThenInvalidGrantIsReturned()
+        {
+            codeService.Setup(codes => codes.Consume(It.IsAny<string>())).Returns(BuildAuthorisationCode());
+            TokenExchangeRequest request = BuildRequest("authorization_code");
+            request.RedirectUri = "https://chatgpt.com/another_callback";
+            request.CodeVerifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+
+            TokenExchangeResult result = service.Exchange(request);
+
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+        }
+
+        [Test]
+        public void GivenAnUnavailableAccount_WhenExchangingTheCode_ThenInvalidGrantIsReturned()
+        {
+            codeService.Setup(codes => codes.Consume(It.IsAny<string>())).Returns(BuildAuthorisationCode());
+            userService.Setup(users => users.Get(It.IsAny<string>()))
+                .Throws(new NuciDAL.Repositories.EntityNotFoundException("user-613", "OAuthUser"));
+            TokenExchangeRequest request = BuildRequest("authorization_code");
+            request.CodeVerifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
+
+            TokenExchangeResult result = service.Exchange(request);
+
+            Assert.That(result.Error, Is.EqualTo("invalid_grant"));
+        }
+
+        private static RefreshToken BuildRefreshToken(string scope)
+            => new()
+            {
+                ClientId = "client-613",
+                UserId = "user-613",
+                Scope = scope,
+                Audience = "https://memory.example.com/mcp",
+                ExpiryDateTime = System.DateTimeOffset.UtcNow.AddDays(1)
+            };
+
         [TestCase("files:read")]
         [TestCase("memories files:read")]
         public void GivenScopesBeyondTheOriginalGrant_WhenRefreshing_ThenInvalidScopeIsReturned(string scope)
