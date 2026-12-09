@@ -107,5 +107,24 @@ namespace McpOAuthServer.IntegrationTests
                 Assert.That(File.Exists(Path.Combine(temporaryDirectory, "users.json")), Is.True);
             }
         }
+
+        [Test]
+        public async Task GivenAConfiguredServer_WhenReadingMetadata_ThenRequestLifecycleIsLogged()
+        {
+            using HttpResponseMessage response = await Client.GetAsync("/.well-known/oauth-authorization-server");
+            string log = File.ReadAllText(Path.Combine(temporaryDirectory, "application.log"));
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                Assert.That(log, Does.Contain("HttpRequest"));
+                Assert.That(log, Does.Contain("STARTED"));
+                Assert.That(log, Does.Contain("SUCCESS"));
+                Assert.That(log, Does.Contain("Method"));
+                Assert.That(log, Does.Contain("Path"));
+                Assert.That(log, Does.Contain("StatusCode"));
+                Assert.That(log, Does.Contain("ElapsedMilliseconds"));
+            }
+        }
     }
 }

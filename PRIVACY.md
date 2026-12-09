@@ -39,7 +39,7 @@ The application has no built-in telemetry, update checks, crash reporting, email
 
 - Authorisation codes and refresh tokens, stored as random opaque identifiers with client, account, scope, audience, nonce, and expiry metadata.
 - Signed access tokens and ID tokens containing issuer, audience, subject, client, scope, lifetime, and optional profile claims.
-- Structured diagnostics when file output is enabled: operation status, client identifiers, user identifiers, scopes, and audiences. Passwords, secrets, tokens, and authorisation codes are not logged by the application.
+- Structured diagnostics when file output is enabled: operation status, client identifiers, user identifiers, scopes, and audiences, together with per-request HTTP metadata such as method, path, query string, client address, client hostname, client identity headers, host, protocol, content type, content length, accept, user agent, response status code, and elapsed time. Passwords, secrets, tokens, and authorisation codes are not logged by the application.
 
 ### Data Received from Integrations
 
@@ -52,7 +52,7 @@ The application processes the data described above for these verified functions:
 - Register and authenticate OAuth clients — Client identifiers, redirect URIs, scopes, and secret hashes
 - Issue, validate, rotate, revoke, and introspect tokens — Grant metadata, token identifiers, audiences, scopes, and account identifiers
 - Return OpenID Connect profile claims — Account identifier, email address, verification flag, display name, and username
-- Record structured lifecycle events — Operation status and non-secret identifiers, scopes, and audiences
+- Record structured lifecycle events — Operation status, client and account identifiers, scopes, audiences, HTTP request metadata, and response statistics
 
 ## 🗄️ Storage, Retention, and Deletion
 
@@ -87,7 +87,7 @@ The following documented controls or request procedures are available:
 - Transport: The instance operator is responsible for public TLS termination and must keep the issuer HTTPS-only.
 - Tokens: Access and ID tokens are RS256-signed; the JSON Web Key Set publishes no private key material.
 - Storage: The instance operator controls filesystem permissions, encryption at rest, backups, and signing-key protection.
-- Logs: Structured context can include client and user identifiers, scopes, and audiences. Operators should protect log files equivalently to the stores.
+- Logs: Structured context can include client and user identifiers, scopes, audiences, and per-request HTTP metadata such as client address, hostname, user agent, and query string. Operators should protect log files equivalently to the stores, and can reduce the captured request fields by disabling file output or replacing the logger.
 - External processing: ChatGPT and MCP resource servers receive OAuth data when configured by the operator; their policies are separate.
 - No absolute security is promised; the operator must apply defence-in-depth appropriate to the threat model.
 

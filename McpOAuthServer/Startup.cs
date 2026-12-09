@@ -6,6 +6,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
+using NuciAPI.Middleware.Logging;
+
 using McpOAuthServer.Configuration;
 
 namespace McpOAuthServer
@@ -32,6 +34,7 @@ namespace McpOAuthServer
                 application.UseDeveloperExceptionPage();
             }
 
+            application.UseNuciApiRequestLogging();
             application.UseHttpsRedirection();
             application.UseRouting();
             application.UseEndpoints(endpoints => endpoints.MapControllers());

@@ -44,8 +44,9 @@ Every store is created with an empty JSON array when absent. Relative paths reso
 |----------|------|---------|-------------|
 | `logFilePath` | `string` | `logfile.log` | Structured log destination |
 | `isFileOutputEnabled` | `boolean` | `true` | Activates file log output |
+| `minimumLevel` | `LogLevel` | `Info` | Lowest emitted log level; request lifecycle events are emitted at `Info` or `Error` |
 
-Log entries contain operation names, statuses, client identifiers, user identifiers, scopes, and audiences. Passwords, secrets, tokens, and authorisation codes are never logged.
+Log entries contain operation names, statuses, client identifiers, user identifiers, scopes, audiences, and per-request HTTP metadata captured by the request-logging middleware. Passwords, secrets, tokens, authorisation codes, and HMAC tokens are never logged in clear form.
 
 ## Validation
 

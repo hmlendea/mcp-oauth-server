@@ -65,7 +65,7 @@ The principal external boundaries are:
 
 ## 🏗️ Architectural Style
 
-The application is a layered ASP.NET Core HTTP service. Controllers translate protocol contracts into application-service calls, application services enforce OAuth policy and orchestrate repositories, and NuciDAL JSON repositories own file persistence. Cryptographic primitives are isolated in a dedicated security area, and composition occurs in the host startup path, which registers each collaborator as a singleton and seeds predefined clients and accounts.
+The application is a layered ASP.NET Core HTTP service. NuciAPI request-logging middleware records HTTP lifecycle events before controllers translate protocol contracts into application-service calls. Application services enforce OAuth policy and orchestrate repositories, and NuciDAL JSON repositories own file persistence. Cryptographic primitives are isolated in a dedicated security area, and composition occurs in the host startup path, which registers each collaborator as a singleton and seeds predefined clients and accounts.
 
 ```mermaid
 flowchart TB
@@ -74,7 +74,8 @@ flowchart TB
     Services --> Repositories[IFileRepository of data objects]
     Repositories --> Json[JsonRepository and JSON files]
     Services --> Logger[ILogger / NuciLogger]
-    Startup[Program, Startup, Service Collection] --> Api
+    Startup[Program, Startup, Service Collection] --> Middleware[NuciAPI request logging]
+    Middleware --> Api
     Startup --> Services
     Startup --> Repositories
     Startup --> Security
@@ -111,13 +112,15 @@ sequenceDiagram
 
 The principal runtime sequence is:
 1. `Program` optionally handles the `generate-password-hash` command, otherwise constructs the default ASP.NET Core host with `Startup`.
-2. `Startup` binds and validates configuration, registers singleton collaborators, creates missing JSON stores, resolves the signing key, and seeds predefined clients and accounts before routing begins.
+2. NuciAPI request-logging middleware records request metadata and the final status before and after the downstream pipeline.
+4. `Startup` binds and validates configuration, registers singleton collaborators, creates missing JSON stores, resolves the signing key, and seeds predefined clients and accounts before routing begins.
 3. A controller validates the protocol contract, delegates to an application service, and renders a JSON response, an RFC 9207 redirect, or the consent page.
 
 ## 🧩 Components
 
 | Component | Responsibility | Principal Dependencies | Lifetime or Ownership |
-|-----------|----------------|------------------------|-----------------------|
+|-----------|----------------|------------------------|-----------------------|, NuciAPI middleware | Host-owned for process lifetime |
+| `NuciAPI request-logging middleware` | Record request metadata, lifecycle status, and elapsed time through structured logging. | `NuciLog.Core.ILogger`, `NuciWeb.HTTP` | Pipeline-owned for each request
 | `Program` and `Startup` | Create the web host, validate configuration, create stores, seed data, and order middleware. | ASP.NET Core, configuration, DI container | Host-owned for process lifetime |
 | `DiscoveryController` | Publish OAuth and OpenID Connect metadata. | `OAuthServerSettings` | Controller activation is owned by ASP.NET Core |
 | `JsonWebKeySetController` | Publish the RSA public signing key. | `ITokenSigningKeyProvider` | Controller activation is owned by ASP.NET Core |
@@ -243,7 +246,7 @@ flowchart LR
 | Authorisation | Inbound | `GET` and `POST /authorize` | `AuthorisationController` | Validation failures redirect with an error when the redirect URI is valid, otherwise `400` |
 | Token exchange | Inbound | `POST /token` with form data | `TokenController` | `invalid_client` returns `401`; other errors return `400` |
 | Revocation and introspection | Inbound | `POST /revoke` and `POST /introspect` | `TokenRevocationController`, `TokenIntrospectionController` | Revocation always returns `200`; introspection always returns `200` with an `active` flag |
-| UserInfo | Inbound | `GET /userinfo` with a bearer token | `UserInfoController` | Invalid or unusable tokens receive an authentication challenge |
+| UserInfo | Inbound | `GET /userinfo` with a bearer token | `UserInfoController` | Invalid or unusable tokand request-logging middleware | Logging occurs around policy operations and HTTP request|
 | JSON persistence | Outbound | NuciDAL `JsonRepository` at the configured paths | Composition and repositories | File creation occurs at startup; later failures propagate |
 | Structured logging | Outbound | NuciLog operation and status events with optional file output | Services | Logging occurs around policy operations; logger failure handling is not defined by this repository |
 
@@ -318,6 +321,7 @@ Codes and refresh tokens are consumed before validation completes, so a replayed
 ### Observability
 
 - NuciLog emits structured events for client registration, user authentication, code creation, code exchange, refresh, revocation, and introspection.
+- NuciAPI request-logging middleware emits a started event and a completed or failed event per HTTP request, carrying method, path, query string, client address, client hostname, identity headers, status code, and elapsed time.
 - Every log event carries an `Operation` and structured keys rather than interpolated text.
 - Microsoft.AspNetCore.Hosting emits lifecycle logs; there is no dedicated health endpoint, and the unauthenticated discovery document serves as a readiness probe.
 
@@ -365,8 +369,9 @@ The principal dependency rules are:
 
 | Dependency | Responsibility | Integration Boundary | Architectural Consequence |
 |------------|----------------|----------------------|---------------------------|
-| `Microsoft.AspNetCore.App` framework | Hosting, routing, MVC, HTTPS redirection | `Startup` and controllers | Controllers must stay thin and controller-based; minimal-API hosting is not used |
+| `MicrAPI.Middleware.Logging` | HTTP request lifecycle logging middleware | `Startup` pipeline | Logs request metadata, status, and elapsed time through the configured logger |
 | `NuciDAL` | JSON persistence and repository abstractions | `AddJsonRepository`, `IFileRepository` | Store format and concurrency are dictated by the library; swapping stores replaces the repository registration |
+| `NuciLog` and `NuciLog.Core` | Structured logging, operations, and log-info keys | Services, request middleware,itory` | Store format and concurrency are dictated by the library; swapping stores replaces the repository registration |
 | `NuciLog` and `NuciLog.Core` | Structured logging, operations, and log-info keys | Services and `Logging` area | Every event requires an `Operation` and structured keys |
 | `Microsoft.IdentityModel.JsonWebTokens` and `Microsoft.IdentityModel.Tokens` | JWT creation and validation, base64url encoding | `TokenService`, `UserInfoController`, security primitives | Token validation semantics and supported algorithms follow the library |
 

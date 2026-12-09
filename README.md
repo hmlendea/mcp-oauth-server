@@ -189,7 +189,7 @@ For the detailed description of how the application handles privacy and personal
 | Client identifiers, names, redirect URIs, scopes, and secret hashes | Validate clients and redirect destinations | `clients.json` | Until the operator deletes the record | No |
 | Authorisation codes and PKCE challenges | Exchange a consent grant for tokens | `authorisation-codes.json` | Until consumed or expired | No |
 | Refresh tokens | Continue a grant beyond access-token lifetime | `refresh-tokens.json` | Until consumed, revoked, or expired | No |
-| Operation status and context | Diagnostics and operational records | Configured log file when file output is active | No retention policy is configured by this project | File output is optional |
+| Operation status, context, and per-request HTTP metadata | Diagnostics and operational records | Configured log file when file output is active | No retention policy is configured by this project | File output is optional |
 
 ### Data Locations
 
@@ -271,9 +271,10 @@ To publish a release, create and publish a GitHub release with a tag such as `v1
 |---------|---------|-------|---------|
 | `Microsoft.IdentityModel.JsonWebTokens` | `8.23.0` | Runtime | Parses and validates JSON Web Tokens |
 | `Microsoft.IdentityModel.Tokens` | `8.23.0` | Runtime | Issues and validates signing keys and token descriptors |
+| `NuciAPI.Middleware.Logging` | `1.1.0` | Runtime | Logs HTTP request lifecycle events through NuciLog |
 | `NuciDAL` | `3.2.1` | Runtime | Provides the JSON-backed data access layer |
-| `NuciLog` | `1.2.1` | Runtime | Writes structured application logs |
-| `NuciLog.Core` | `3.1.0` | Runtime | Supplies the logging core abstractions |
+| `NuciLog` | `1.2.3` | Runtime | Writes structured application logs |
+| `NuciLog.Core` | `3.1.1` | Runtime | Supplies the logging core abstractions |
 
 ## ⚙️ GitHub Actions
 

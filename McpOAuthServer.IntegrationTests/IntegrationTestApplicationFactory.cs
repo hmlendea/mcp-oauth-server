@@ -52,7 +52,8 @@ namespace McpOAuthServer.IntegrationTests
                     ["DataStoreSettings:ClientsStorePath"] = Path.Combine(DataDirectory, "clients.json"),
                     ["DataStoreSettings:RefreshTokensStorePath"] = Path.Combine(DataDirectory, "tokens.json"),
                     ["DataStoreSettings:UsersStorePath"] = Path.Combine(DataDirectory, "users.json"),
-                    ["NuciLoggerSettings:IsFileOutputEnabled"] = "false"
+                    ["NuciLoggerSettings:IsFileOutputEnabled"] = "true",
+                    ["NuciLoggerSettings:LogFilePath"] = Path.Combine(DataDirectory, "application.log")
                 }));
         }
     }
