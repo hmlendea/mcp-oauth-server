@@ -25,6 +25,7 @@
 - Discovery documents publish the required OAuth and OpenID Connect fields
 - The JWKS endpoint publishes an RSA signing key without private parameters
 - Startup creates the JSON stores and the signing key
+- The request-logging middleware records a started and completed entry with the method, path, status code, and elapsed time
 - A complete authorisation-code flow issues an access token, ID token, and refresh token with the `iss` parameter
 - UserInfo returns profile claims from a bearer token
 - Refresh issues new tokens; revocation invalidates the refresh token

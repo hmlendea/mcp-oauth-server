@@ -46,7 +46,7 @@ Set `OAuthServerSettings__Issuer`, `OAuthServerSettings__SigningKeyPath`, and `O
 
 ## Health and Observability
 
-Microsoft.AspNetCore.Hosting exposes framework lifecycle logs. The application emits structured operation events through NuciLog, optionally to a file. Client identifiers, user identifiers, scopes, and audiences appear in logs; passwords, secrets, tokens, and authorisation codes do not.
+Microsoft.AspNetCore.Hosting exposes framework lifecycle logs. NuciAPI request-logging middleware records each request's method, path, query string, client address and hostname, client identity headers, status code, and elapsed time. The application also emits structured operation events through NuciLog, optionally to a file. Client identifiers, user identifiers, scopes, and audiences appear in logs; passwords, secrets, tokens, authorisation codes, and HMAC tokens do not, because the middleware marks the HMAC token key as sensitive and masks its value.
 
 No dedicated health endpoint exists. Use an unauthenticated `GET /.well-known/oauth-authorization-server` as a readiness probe.
 
